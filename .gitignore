@@ -39,3 +39,4 @@ resumes/uploads/*
 *:Zone.Identifier
 # Next.js build cache
 frontend/tsconfig.tsbuildinfo
+.argos/
