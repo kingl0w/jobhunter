@@ -1,9 +1,25 @@
+import types
 from datetime import datetime, timedelta
 from unittest.mock import patch
 
 from database import SessionLocal
-from digest import _user_top_jobs, run_daily_digest
+from digest import SALARY_ENDASH, _render_digest, _user_top_jobs, run_daily_digest
 from models import Job, Resume, ResumeScore, User
+
+
+def _stub_job(*, min_salary=None, max_salary=None):
+    return types.SimpleNamespace(
+        title="Engineer",
+        company="Acme",
+        job_url="https://example.com/job",
+        min_salary=min_salary,
+        max_salary=max_salary,
+    )
+
+
+def _render_one(job, score=88.0):
+    user = types.SimpleNamespace(username="dg-user")
+    return _render_digest(user, [(job, score)])
 
 
 def _seed(db, *, score: float, fresh: bool = True) -> tuple[User, Job, Resume]:
@@ -92,3 +108,32 @@ def test_run_daily_digest_calls_send_when_smtp_configured(client, monkeypatch):
         assert args[0] == "dg@example.com"
     finally:
         db.close()
+
+
+def test_render_digest_text_shows_full_salary_range():
+    text, _html = _render_one(_stub_job(min_salary=120000, max_salary=150000))
+    assert f"($120,000{SALARY_ENDASH}$150,000)" in text
+
+
+def test_render_digest_html_shows_full_salary_range():
+    _text, html = _render_one(_stub_job(min_salary=120000, max_salary=150000))
+    assert f"($120,000{SALARY_ENDASH}$150,000)" in html
+
+
+def test_render_digest_min_salary_only():
+    text, html = _render_one(_stub_job(min_salary=120000, max_salary=None))
+    assert "($120,000+)" in text
+    assert "($120,000+)" in html
+
+
+def test_render_digest_max_salary_only():
+    text, html = _render_one(_stub_job(min_salary=None, max_salary=150000))
+    assert "(up to $150,000)" in text
+    assert "(up to $150,000)" in html
+
+
+def test_render_digest_no_salary_unchanged():
+    text, html = _render_one(_stub_job(min_salary=None, max_salary=None))
+    assert "None" not in text and "None" not in html
+    assert "()" not in text and "()" not in html
+    assert "($" not in text and "($" not in html

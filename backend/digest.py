@@ -15,9 +15,28 @@ DIGEST_TOP_N = 10
 DIGEST_MIN_SCORE = 60
 DIGEST_LOOKBACK_HOURS = 26
 
+# Salary range separator — en-dash U+2013, NOT a hyphen or em-dash. Defined once
+# so source and tests share the byte-identical character.
+SALARY_ENDASH = "–"
+
 
 def is_email_enabled() -> bool:
     return bool(settings.smtp_host and settings.smtp_from)
+
+
+def _salary_fragment(min_salary: int | None, max_salary: int | None) -> str:
+    """Render a salary fragment like ``($120,000–$150,000)``.
+
+    Returns an empty string when neither bound is set, so callers can omit it
+    entirely (no empty brackets, no literal ``None``).
+    """
+    if min_salary is not None and max_salary is not None:
+        return f"(${min_salary:,}{SALARY_ENDASH}${max_salary:,})"
+    if min_salary is not None:
+        return f"(${min_salary:,}+)"
+    if max_salary is not None:
+        return f"(up to ${max_salary:,})"
+    return ""
 
 
 def _user_top_jobs(db: Session, user: User) -> list[tuple[Job, float]]:
@@ -57,17 +76,28 @@ def _render_digest(user: User, items: list[tuple[Job, float]]) -> tuple[str, str
         lines_text.append(f"Top {len(items)} matches in the past 24 hours:")
         lines_text.append("")
         for job, score in items:
-            lines_text.append(f"  [{score:>5.1f}]  {job.title} — {job.company}")
+            salary = _salary_fragment(job.min_salary, job.max_salary)
+            salary_suffix = f"  {salary}" if salary else ""
+            lines_text.append(
+                f"  [{score:>5.1f}]  {job.title} — {job.company}{salary_suffix}"
+            )
             lines_text.append(f"            {job.job_url}")
 
-    rows_html = "".join(
-        f'<tr><td style="padding:6px 12px 6px 0;font-family:monospace">{score:.1f}</td>'
-        f'<td style="padding:6px 12px 6px 0">'
-        f'<a href="{job.job_url}" style="color:#222;text-decoration:none">'
-        f'<strong>{job.title}</strong></a><br>'
-        f'<span style="color:#666;font-size:13px">{job.company}</span></td></tr>'
-        for job, score in items
-    )
+    def _row(job: Job, score: float) -> str:
+        salary = _salary_fragment(job.min_salary, job.max_salary)
+        salary_html = (
+            f'<span style="color:#666;font-size:13px">  {salary}</span>' if salary else ""
+        )
+        return (
+            f'<tr><td style="padding:6px 12px 6px 0;font-family:monospace">{score:.1f}</td>'
+            f'<td style="padding:6px 12px 6px 0">'
+            f'<a href="{job.job_url}" style="color:#222;text-decoration:none">'
+            f'<strong>{job.title}</strong></a><br>'
+            f'<span style="color:#666;font-size:13px">{job.company}</span>'
+            f"{salary_html}</td></tr>"
+        )
+
+    rows_html = "".join(_row(job, score) for job, score in items)
     body_html = (
         f"<p>Hi {user.username},</p>"
         + (
