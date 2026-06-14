@@ -43,6 +43,11 @@ def _coerce_date_posted(raw) -> datetime | None:
         return raw
     if hasattr(raw, "year"):
         return datetime(raw.year, raw.month, raw.day)
+    if isinstance(raw, str):
+        try:
+            return datetime.fromisoformat(raw)
+        except ValueError:
+            return None
     return None
 
 
