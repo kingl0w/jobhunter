@@ -27,6 +27,11 @@ Tickets completed since the last cycle close. Cleared when you close a cycle (we
 
 - _none yet_
 
+
+<!-- argos:entry id=2026-06-14T16:20:26Z-JOBH-001-done ticket=JOBH-001 author=verifier session=argos-JOBH-001 -->
+- JOBH-001 — digest salary display: `_render_digest` now shows a salary fragment in both text and HTML when `min_salary`/`max_salary` are set (`($120,000–$150,000)`, `($120,000+)`, `(up to $150,000)`), omitting it entirely when neither is set. En-dash U+2013 defined once as `digest.SALARY_ENDASH` and referenced by source and tests. Five new pure-renderer tests added to `tests/test_digest.py`; full digest file (10 tests) and full backend suite pass.
+<!-- /argos:entry -->
+
 ## Open decisions
 
 Product or architecture calls that are pending and block one or more queued tickets. Each becomes an ADR once decided.
