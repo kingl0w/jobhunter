@@ -14,7 +14,6 @@ _One sentence. What is the single most important thing in flight right now? If y
 Tickets ready to be worked, in rough priority order. The planner picks the top one on `/next` unless told otherwise.
 
 - JOBH-001 — digest salary display
-- JOBH-002 — fetcher parse ISO date strings
 
 ## In progress
 
